@@ -2,8 +2,7 @@ mod log_view;
 mod notification_view;
 mod popup;
 mod popup_options;
-mod room_join;
-mod room_switch;
+mod room_action;
 mod root;
 mod screen;
 mod text_popup;
@@ -19,8 +18,7 @@ use crate::AppContext;
 
 pub use log_view::LogView;
 pub use notification_view::NotificationView;
-pub use room_join::RoomJoinModal;
-pub use room_switch::RoomSwitchModal;
+pub use room_action::RoomActionModal;
 pub use root::Root;
 pub use screen::Screen;
 

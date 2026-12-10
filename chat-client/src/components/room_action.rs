@@ -12,14 +12,14 @@ use ratatui_textarea::{CursorMove, Input, Key, TextArea};
 use url::Url;
 
 use crate::{
-    components::{AppContext, Component, EventResult},
+    components::{AppAction, AppContext, Component, EventResult},
     consts::{FOCUSED_CURSOR_STYLE, UNFOCUSED_CURSOR_STYLE},
     helper::{RoomLocation, ServerUrl, apply_cursor_style, text_area},
 };
 
 // TODO: implement the ability to select from which server's rooms you want to search
 #[derive(Debug)]
-pub struct RoomSwitchModal<'a> {
+pub struct RoomActionModal<'a> {
     /// The server url whose rooms are searched
     search_url: Url,
     server_field: TextArea<'a>,
@@ -28,11 +28,13 @@ pub struct RoomSwitchModal<'a> {
 
     /// Context dependent, can be either the matched rooms or servers
     matched_rows: Vec<String>,
+
+    switch: bool,
 }
 
-impl RoomSwitchModal<'_> {
+impl RoomActionModal<'_> {
     #[must_use]
-    pub fn new(search_url: Url) -> Self {
+    pub fn new(search_url: Url, switch: bool) -> Self {
         let url_block = Block::bordered().title("Server url");
         let message_block = Block::bordered().title("Room name");
 
@@ -52,9 +54,10 @@ impl RoomSwitchModal<'_> {
         Self {
             server_field,
             room_field,
-            search_url,
             searching_rooms: true,
             matched_rows: Vec::new(),
+            search_url,
+            switch,
         }
     }
 
@@ -110,6 +113,15 @@ impl RoomSwitchModal<'_> {
         EventResult::pop_component()
     }
 
+    fn join_room(&self) -> super::EventResult {
+        let input = self.room_field.lines()[0].trim();
+
+        EventResult::batch([
+            AppAction::join_room(self.search_url.clone(), input),
+            AppAction::pop_component(),
+        ])
+    }
+
     fn toggle_search_type(&mut self, ctx: &mut AppContext) {
         if let Some(matched) = self.matched_rows.first()
             && self.matched_rows.len() == 1
@@ -135,9 +147,17 @@ impl RoomSwitchModal<'_> {
 
         self.update_matches(ctx);
     }
+
+    fn submit_result(&mut self, ctx: &mut AppContext) -> super::EventResult {
+        if self.switch {
+            self.try_switch_room(ctx)
+        } else {
+            self.join_room()
+        }
+    }
 }
 
-impl Component for RoomSwitchModal<'_> {
+impl Component for RoomActionModal<'_> {
     fn handle_event(&mut self, event: &Event, ctx: &mut AppContext) -> EventResult {
         match event.clone().into() {
             Input { key: Key::Tab, .. } => {
@@ -151,7 +171,7 @@ impl Component for RoomSwitchModal<'_> {
             | Input {
                 key: Key::Enter, ..
             } => {
-                return self.try_switch_room(ctx);
+                return self.submit_result(ctx);
             }
             _ => {
                 if self.searching_rooms {
@@ -184,7 +204,7 @@ impl Component for RoomSwitchModal<'_> {
                 .map(|l| Line::from(l.as_str()))
                 .collect::<Text>(),
         )
-        .block(Block::new().borders(Borders::TOP).title("Matches"));
+        .block(Block::new().borders(Borders::TOP).title("Matched rooms"));
 
         f.render_widget(&self.server_field, area[0]);
         f.render_widget(&self.room_field, area[1]);

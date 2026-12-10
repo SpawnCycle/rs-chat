@@ -13,8 +13,8 @@ use crate::{
     chat::{draw_room_events, draw_top_bar, top_block},
     components::{
         AppContext, Component, EventResult, log_view::LogView, notification_view::NotificationView,
-        popup::Popup, popup_options::PopupOptions, room_join::RoomJoinModal,
-        room_switch::RoomSwitchModal, screen::Screen, text_popup::TextPopup, user_view::UserView,
+        popup::Popup, popup_options::PopupOptions, room_action::RoomActionModal, screen::Screen,
+        text_popup::TextPopup, user_view::UserView,
     },
     consts::TUI_HELP_TEXT,
     helper::{RoomLocation, text_area},
@@ -59,19 +59,16 @@ fn help_popup() -> TextPopup<'static> {
 }
 
 fn room_join_options() -> PopupOptions {
-    PopupOptions::new()
-        .set_vsize(Constraint::Length(8))
-        .set_name("Join a room")
-        .add_exit(|ev| {
-            matches!(
-                ev.clone().into(),
-                Input {
-                    key: Key::Char('r'),
-                    ctrl: true,
-                    ..
-                }
-            )
-        })
+    PopupOptions::new().set_name("Join a room").add_exit(|ev| {
+        matches!(
+            ev.clone().into(),
+            Input {
+                key: Key::Char('r'),
+                ctrl: true,
+                ..
+            }
+        )
+    })
 }
 
 fn room_switch_options() -> PopupOptions {
@@ -237,7 +234,7 @@ impl Root<'_> {
                 ctrl: true,
                 ..
             } => {
-                let modal = RoomJoinModal::new(ctx.config.web.url.clone());
+                let modal = RoomActionModal::new(ctx.config.web.url.clone(), false);
                 let opts = room_join_options();
                 return EventResult::push_component(Popup::new(modal.boxed(), opts));
             }
@@ -246,7 +243,7 @@ impl Root<'_> {
                 ctrl: true,
                 ..
             } => {
-                let modal = RoomSwitchModal::new(ctx.config.web.url.clone());
+                let modal = RoomActionModal::new(ctx.config.web.url.clone(), true);
                 let opts = room_switch_options();
                 return EventResult::push_component(Popup::new(modal.boxed(), opts));
             }
