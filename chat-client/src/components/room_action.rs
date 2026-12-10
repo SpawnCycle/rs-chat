@@ -123,7 +123,17 @@ impl RoomActionModal<'_> {
     }
 
     fn toggle_search_type(&mut self, ctx: &mut AppContext) {
-        if let Some(matched) = self.matched_rows.first()
+        let server = &self.server_field.lines()[0];
+        let server = ServerUrl::from_str(server);
+
+        if !self.switch
+            && let Ok(ServerUrl(url)) = server
+        {
+            self.search_url = url;
+        }
+
+        if self.switch
+            && let Some(matched) = self.matched_rows.first()
             && self.matched_rows.len() == 1
             && !self.searching_rooms
         {
